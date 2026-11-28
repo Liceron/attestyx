@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Attestyx</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <div id="login" class="login" hidden>
+    <form id="login-form" class="login-card">
+      <div class="brand brand-lg"><span class="brand-mark" aria-hidden="true"></span>Attestyx</div>
+      <p class="muted">Security dashboard for AI coding agents</p>
+      <label for="password">Admin password</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <button type="submit" class="btn btn-primary">Sign in</button>
+      <p id="login-error" class="error" role="alert"></p>
+    </form>
+  </div>
+
+  <div id="app" class="shell" hidden>
+    <nav class="sidebar" aria-label="Main">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Attestyx</div>
+      <a href="#overview" data-view="overview">Overview</a>
+      <a href="#activity" data-view="activity">Activity</a>
+      <a href="#sessions" data-view="sessions">Sessions</a>
+      <a href="#policy" data-view="policy">Skills &amp; MCP policy</a>
+      <a href="#violations" data-view="violations">Violations</a>
+      <a href="#rules" data-view="rules">Scoring rules</a>
+      <a href="#devices" data-view="devices">Devices</a>
+      <a href="#audit" data-view="audit">Audit log</a>
+      <div class="sidebar-foot">
+        <div id="policy-pill" class="pill"></div>
+        <button id="logout" class="btn btn-ghost" type="button">Sign out</button>
+      </div>
+    </nav>
+    <main id="main" class="main" tabindex="-1"></main>
+  </div>
+
+  <aside id="drawer" class="drawer" hidden aria-label="Details">
+    <div class="drawer-head">
+      <h2 id="drawer-title"></h2>
+      <button id="drawer-close" class="btn btn-ghost" type="button" aria-label="Close">Close</button>
+    </div>
+    <div id="drawer-body" class="drawer-body"></div>
+  </aside>
+  <div id="tooltip" class="tooltip" role="status" hidden></div>
+</body>
+</html>

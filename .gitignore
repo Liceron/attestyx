@@ -1,0 +1,17 @@
+# secrets and local state
+.env
+*.log
+work/
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# rust
+collector/target/
+# models are downloaded (scripts/download_models.py), not committed
+server/models/**/*.onnx
+server/models/**/*.pt
+server/models/**/tokenizer*.json
+server/models/**/config.json
+server/models/current

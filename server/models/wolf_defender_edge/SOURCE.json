@@ -1,0 +1,7 @@
+{
+ "repo": "patronus-studio/wolf-defender-prompt-injection-edge",
+ "revision": "a65713895aafa398e71f151f50d33449b477b4c9",
+ "file": "onnx/onnx_fp32/model.onnx",
+ "sha256": "5ddd83fa4b509440048702c1c104843b7ed204159a4a904629049219dfc16c71",
+ "license": "apache-2.0"
+}

@@ -1,0 +1,19 @@
+Attestyx
+Copyright 2026 The Attestyx Authors
+
+This product includes or was built with the following third-party work:
+
+Models
+- Ettin encoder 32M (jhu-clsp/ettin-encoder-32m), MIT: base of the step model.
+- Wolf Defender prompt-injection Edge and Small (patronus-studio), Apache-2.0: injection detector (downloaded, not bundled).
+
+Training data (step model; credited on the model card)
+- yannelli/cli-command-risk, CC BY 4.0
+- agentapprove/coding-agent-tool-call-safety, CC BY 4.0
+- nvidia/Nemotron-RL-Agentic-Indirect-Prompt-Injection-v1, CC BY 4.0
+- neuralchemy/Prompt-injection-dataset, Apache-2.0
+- rgeada/tool-response-injections, Apache-2.0
+- Atomic Red Team (Red Canary), MIT
+- RedCode (AI-secure), MIT
+- InjecAgent, MIT
+

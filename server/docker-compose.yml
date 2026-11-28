@@ -1,0 +1,16 @@
+# Attestyx server dependencies. Ports are bound to 127.0.0.1 only: this
+# database holds raw coding-agent conversations.
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: attestyx
+      POSTGRES_DB: attestyx
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - attestyx-pg:/var/lib/postgresql/data
+volumes:
+  attestyx-pg:

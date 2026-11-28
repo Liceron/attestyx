@@ -1,0 +1,7 @@
+{
+ "repo": "patronus-studio/wolf-defender-prompt-injection-small",
+ "revision": "2484cc9a13550aa4f2c29b577ff3ef331dc6ba07",
+ "file": "onnx/onnx_fp32/model.onnx",
+ "sha256": "e15f0eedf168571b0526582d638ba6bd5d05b8dcbb7d9bc1d74ff8a3bde00fe1",
+ "license": "apache-2.0"
+}
