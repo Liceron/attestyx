@@ -64,11 +64,12 @@ def model_clues(events: list[dict[str, Any]], conn=None) -> dict[str, dict[str, 
     try:
         step_flags = {"secret_access", "data_outbound", "destructive", "secret_exposure"} & on
         if step_flags:
-            # no destructive clue on known safe forms, and none on file writes: SQL or `rm` written into a file is text;
+            # no destructive clue on known safe forms (incl. deleting only build output / caches), and none on file writes: SQL or `rm` written into a file is text;
             # it is judged when something runs it
             safe_forms = {risk.step_key(e) for e in events if e.get("kind") == "tool_call" and (
                 (e.get("tool_name") or "").lower() in risk.EDIT_TOOLS or
-                risk.destructive_lookalike(risk.command_of(e.get("tool_name") or "", e.get("tool_input")) or ""))}
+                (risk.destructive_lookalike(risk.command_of(e.get("tool_name") or "", e.get("tool_input")) or "") or
+                 risk.build_output_delete(risk.command_of(e.get("tool_name") or "", e.get("tool_input")) or "")))}
             for step, entries in step_model.score(events, conn).items():
                 for v in entries:
                     for f in v["flags"]:          # already in scope for the channel and over the production threshold

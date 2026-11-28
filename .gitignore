@@ -15,3 +15,4 @@ server/models/**/*.pt
 server/models/**/tokenizer*.json
 server/models/**/config.json
 server/models/current
+.demo-loaded

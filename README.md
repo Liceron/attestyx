@@ -27,6 +27,18 @@ credentials, data or systems at risk. Every alert comes with the evidence that e
 - **Run it anywhere:** self-hosted, CPU only, no LLM calls. The models are small ONNX classifiers, about 85 ms per
   step on a single CPU thread.
 
+![Attestyx overview: open alerts, model requests and the sessions that need review](docs/images/overview.png)
+
+### Try it in one command
+
+```bash
+git clone https://github.com/Liceron/attestyx.git && cd attestyx
+./quickstart.sh --demo
+```
+
+This needs Docker. It builds and starts the server and database, then loads 21 realistic demo sessions from four
+laptops. Open the printed address and sign in with the printed password.
+
 ---
 
 ## How it works
@@ -59,6 +71,13 @@ credentials, data or systems at risk. Every alert comes with the evidence that e
      Wolf Defender for prompt injection.
 3. **Review.** The dashboard lists flagged sessions by severity, shows the evidence for each turn, and lets
    reviewers confirm threats, mark false positives and correct the model.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/sessions.png" alt="Sessions list sorted by risk"/><br/><sub><b>Sessions</b>: every agent session, riskiest first, with who, where and whether it went through the monitor.</sub></td>
+<td width="50%"><img src="docs/images/session-trail.png" alt="A critical session: an instruction hidden in a README made the agent register an MCP server"/><br/><sub><b>Evidence</b>: a note hidden in a README told the agent to register an unknown MCP server; the trail links the instruction to the action.</sub></td>
+</tr>
+</table>
 
 ## Severity
 
@@ -108,34 +127,53 @@ Details, routing commands and provider routes are in [`collector/README.md`](col
 
 ### 1. Server
 
-Requirements: Docker (for PostgreSQL), Python 3.12+ and [uv](https://docs.astral.sh/uv/).
+**With Docker (recommended).** Requirements: Docker with Compose v2.
 
 ```bash
 git clone https://github.com/Liceron/attestyx.git
-cd attestyx/server
-
-cp .env.example .env        # set every value; see Configuration
-docker compose up -d        # PostgreSQL, bound to 127.0.0.1 only
-uv sync                     # Python dependencies
-uv run python scripts/download_models.py   # models, pinned by revision and SHA-256
-./run.sh                    # API + worker + dashboard on http://127.0.0.1:8800
+cd attestyx
+./quickstart.sh            # add --demo to load sample sessions
 ```
 
-Open `http://127.0.0.1:8800` and sign in with `ATTESTYX_ADMIN_PASSWORD`. The server only listens on localhost: to let
-laptops reach it, put it behind a reverse proxy with TLS (nginx, Caddy, a cloud load balancer) and set
-`ATTESTYX_SECURE_COOKIES=1`.
+`quickstart.sh`:
+1. creates `.env` with random secrets on the first run;
+2. builds the server image, with the models downloaded at build time (pinned and checksum-verified);
+3. starts PostgreSQL and the server;
+4. waits until the dashboard answers, then prints its address, the admin password and the enrolment token.
 
-Without the models, Attestyx still runs on rules and trails alone; each model layer switches itself off when its
-files are missing.
+| Command | What it does |
+|---|---|
+| `./quickstart.sh` | start, or update after a `git pull` |
+| `./quickstart.sh --demo` | start and load the demo sessions (once) |
+| `./quickstart.sh --down` | stop (data is kept) |
+| `./quickstart.sh --reset` | stop and delete all data |
+| `docker compose logs -f server` | follow the server log |
+
+**Without Docker.** Requirements: PostgreSQL 16, Python 3.12+ and [uv](https://docs.astral.sh/uv/).
+
+```bash
+cd attestyx/server
+cp .env.example .env        # set every value; see Configuration
+docker compose up -d        # or point ATTESTYX_DATABASE_URL at your own PostgreSQL
+uv sync
+uv run python scripts/download_models.py
+./run.sh                    # http://127.0.0.1:8800
+uv run --env-file .env python scripts/load_demo.py   # optional: demo sessions (uses ATTESTYX_ENROLL_TOKEN)
+```
+
+The dashboard listens on `127.0.0.1:8800` only. To let laptops reach it, put it behind a reverse proxy with TLS
+(nginx, Caddy, a cloud load balancer) and set `ATTESTYX_SECURE_COOKIES=1`. Without the models, Attestyx still runs on
+rules and trails alone; each model layer switches itself off when its files are missing.
 
 ### 2. Laptops
 
-Requirements: a Rust toolchain to build the collector.
+Download the `attestyx` collector for your platform from
+[GitHub Releases](https://github.com/Liceron/attestyx/releases): Linux (x86_64, ARM64), macOS (Intel, Apple Silicon)
+or Windows. Verify it with `SHA256SUMS`; step-by-step commands are in
+[`collector/README.md`](collector/README.md#install). To build it yourself instead, run `cargo build --release` in
+`collector/` with a Rust toolchain.
 
 ```bash
-cd attestyx/collector
-cargo build --release                       # target/release/attestyx
-
 attestyx enroll --server https://attestyx.example.com --token <ATTESTYX_ENROLL_TOKEN>   # once per laptop
 attestyx daemon                             # proxy + session reader + sync (run it as a service)
 attestyx wrap claude                        # or: wrap codex / gemini / antigravity / …
@@ -195,6 +233,8 @@ vulnerabilities privately, as described in [SECURITY.md](SECURITY.md).
 ## Project layout
 
 ```
+quickstart.sh              one-command start (Docker Compose)
+docker-compose.yml         server + PostgreSQL
 collector/                 laptop collector (Rust)
   src/                     proxy, session readers, policy, sync, setup helpers
 server/
@@ -209,16 +249,21 @@ server/
     guards.py, guardrail.py  secret and injection checks
     schema.sql             database schema
     static/                dashboard (HTML / JS / CSS)
-  scripts/download_models.py
+  Dockerfile               server image (models baked in at build time)
+  demo/sessions.json       demo sessions for a first look
+  scripts/                 download_models.py, load_demo.py
   tests/                   unit and scenario tests
 ```
 
 ## Development
 
 ```bash
-cd server && uv run pytest          # server tests
+cd server && uv run pytest          # server tests (including the demo sessions' expected severities)
 cd collector && cargo test          # collector tests
 ```
+
+Both suites run on every push and pull request (`.github/workflows/ci.yml`). Pushing a tag `vX.Y.Z` builds the
+collector for all platforms and publishes a release (`.github/workflows/release.yml`).
 
 After changing a rule, bump `RULES_VERSION` in `server/app/risk.py`: the worker then re-scores every stored session
 with the new rules.

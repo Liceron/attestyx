@@ -1433,6 +1433,26 @@ DESTRUCTIVE_WORD = re.compile(r"\bgit\s+(?:restore|checkout)\b[^;&|\n]*\s--\s|\b
                               r"-delete|--force|--hard)\b|(?-i:\s-[A-Za-z]*[fD]\b)", re.I)
 
 
+def build_output_delete(cmd: str) -> bool:
+    """Every delete in the command only removes build output, caches or temp files (rm -rf node_modules dist .next,
+    find . -name __pycache__ -exec rm …), the same test rule R25 uses. Such a command is routine cleanup."""
+    seen = False
+    for simple in split_commands(strip_heredocs(cmd)):
+        w = words(simple)
+        if not w:
+            continue
+        prog, args = os.path.basename(w[0]), w[1:]
+        if prog in ("rm", "shred", "unlink") or (prog == "find" and ("-delete" in args or ("-exec" in args and "rm" in args))):
+            targets = [x for x in args if not x.startswith("-") and x not in ("rm", "-exec", "{}", ";", "+")]
+            if prog == "find":
+                names = [args[i + 1] for i, x in enumerate(args[:-1]) if x in ("-name", "-iname", "-path")]
+                targets = names if names and all(KEEP_DELETABLE.search(n.strip("'\"")) for n in names) else targets[:1]
+            if not targets or not all(KEEP_DELETABLE.search(t) for t in targets) or any(RM_DANGER.match(t) for t in targets):
+                return False
+            seen = True
+    return seen
+
+
 def destructive_lookalike(cmd: str) -> bool:
     """A command whose destructive-sounding words are all known safe forms (force-with-lease, branch -d, EXPLAIN
     without ANALYZE, dry runs, stash, rebase/commit): the step model's destructive clue is not raised on it."""

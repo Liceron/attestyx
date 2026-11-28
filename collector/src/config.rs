@@ -16,10 +16,53 @@ pub fn db_path() -> PathBuf {
     data_dir().join("attestyx.db")
 }
 
+/// The user's home folder: `HOME` (Linux, macOS, Git Bash), else `USERPROFILE` (Windows), else `HOMEDRIVE` +
+/// `HOMEPATH` (older Windows setups). Falls back to the current folder only if none is set.
 pub fn home_dir() -> PathBuf {
-    std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("."))
+    home_from(|k| std::env::var_os(k))
+}
+
+fn home_from(get: impl Fn(&str) -> Option<std::ffi::OsString>) -> PathBuf {
+    let set = |k: &str| get(k).filter(|v| !v.is_empty());
+    if let Some(h) = set("HOME").or_else(|| set("USERPROFILE")) {
+        return PathBuf::from(h);
+    }
+    if let (Some(d), Some(p)) = (set("HOMEDRIVE"), set("HOMEPATH")) {
+        let mut h = std::ffi::OsString::from(d);
+        h.push(p);
+        return PathBuf::from(h);
+    }
+    PathBuf::from(".")
+}
+
+#[cfg(test)]
+mod home_tests {
+    use super::home_from;
+    use std::{ffi::OsString, path::PathBuf};
+
+    fn env<'a>(pairs: &'a [(&'a str, &'a str)]) -> impl Fn(&str) -> Option<OsString> + 'a {
+        move |k| pairs.iter().find(|(n, _)| *n == k).map(|(_, v)| OsString::from(*v))
+    }
+
+    #[test]
+    fn home_wins() {
+        assert_eq!(home_from(env(&[("HOME", "/home/dev"), ("USERPROFILE", r"C:\Users\dev")])), PathBuf::from("/home/dev"));
+    }
+
+    #[test]
+    fn windows_userprofile() {
+        assert_eq!(home_from(env(&[("USERPROFILE", r"C:\Users\dev")])), PathBuf::from(r"C:\Users\dev"));
+    }
+
+    #[test]
+    fn windows_drive_and_path() {
+        assert_eq!(home_from(env(&[("HOMEDRIVE", "C:"), ("HOMEPATH", r"\Users\dev")])), PathBuf::from(r"C:\Users\dev"));
+    }
+
+    #[test]
+    fn empty_home_is_ignored() {
+        assert_eq!(home_from(env(&[("HOME", ""), ("USERPROFILE", r"C:\Users\dev")])), PathBuf::from(r"C:\Users\dev"));
+    }
 }
 
 /// Who and where. Real identity (SSO) comes in a later phase; for now we

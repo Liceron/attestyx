@@ -2,6 +2,68 @@
 
 `attestyx` is the on-laptop part of the coding-agent governance platform, written in Rust: a single ~10 MB program with no runtime to install. It records every conversation between coding agents and model providers and never changes what the developer sends. The one exception is optional: in policy **block mode**, a request that loads a skill, plugin or MCP server the organisation has denied is refused on the laptop (see *Skills, plugins and MCP policy*).
 
+## Install
+
+Prebuilt binaries are attached to each [GitHub Release](https://github.com/Liceron/attestyx/releases). Each archive holds one folder, `attestyx-<version>-<target>/`, with the `attestyx` binary, `LICENSE` and `NOTICE`. `SHA256SUMS` lists the checksum of every archive.
+
+| Platform | `<target>` | Archive |
+|---|---|---|
+| Linux x86_64 (static, any distro) | `x86_64-unknown-linux-musl` | `.tar.gz` |
+| Linux ARM64 (static, any distro) | `aarch64-unknown-linux-musl` | `.tar.gz` |
+| macOS Intel | `x86_64-apple-darwin` | `.tar.gz` |
+| macOS Apple silicon | `aarch64-apple-darwin` | `.tar.gz` |
+| Windows x86_64 | `x86_64-pc-windows-msvc` | `.zip` |
+
+`<version>` is the release tag without the leading `v` (tag `v0.1.0` → `attestyx-0.1.0-<target>.tar.gz`).
+
+**Linux**
+
+```bash
+VERSION=0.1.0 TARGET=x86_64-unknown-linux-musl   # or aarch64-unknown-linux-musl
+BASE=https://github.com/Liceron/attestyx/releases/download/v$VERSION
+curl -fsSLO "$BASE/attestyx-$VERSION-$TARGET.tar.gz"
+curl -fsSLO "$BASE/SHA256SUMS"
+grep " attestyx-$VERSION-$TARGET.tar.gz\$" SHA256SUMS | sha256sum -c -
+tar -xzf "attestyx-$VERSION-$TARGET.tar.gz"
+sudo install -m 755 "attestyx-$VERSION-$TARGET/attestyx" /usr/local/bin/attestyx
+attestyx --version
+```
+
+**macOS**
+
+```bash
+VERSION=0.1.0 TARGET=aarch64-apple-darwin   # or x86_64-apple-darwin (Intel)
+BASE=https://github.com/Liceron/attestyx/releases/download/v$VERSION
+curl -fsSLO "$BASE/attestyx-$VERSION-$TARGET.tar.gz"
+curl -fsSLO "$BASE/SHA256SUMS"
+grep " attestyx-$VERSION-$TARGET.tar.gz\$" SHA256SUMS | shasum -a 256 -c -
+tar -xzf "attestyx-$VERSION-$TARGET.tar.gz"
+sudo install -m 755 "attestyx-$VERSION-$TARGET/attestyx" /usr/local/bin/attestyx
+attestyx --version
+```
+
+The binaries are not signed or notarised. Downloading with `curl` (as above) does not set the quarantine flag; a file downloaded in a browser is blocked by Gatekeeper until you run `xattr -d com.apple.quarantine /usr/local/bin/attestyx`.
+
+**Windows (PowerShell)**
+
+```powershell
+$Version = "0.1.0"; $Name = "attestyx-$Version-x86_64-pc-windows-msvc"
+$Base = "https://github.com/Liceron/attestyx/releases/download/v$Version"
+Invoke-WebRequest "$Base/$Name.zip" -OutFile "$Name.zip"
+Invoke-WebRequest "$Base/SHA256SUMS" -OutFile SHA256SUMS
+$Expected = ((Select-String -Path SHA256SUMS -Pattern " $Name.zip$").Line -split '\s+')[0]
+if ((Get-FileHash "$Name.zip" -Algorithm SHA256).Hash -ne $Expected) { throw "checksum mismatch" }
+Expand-Archive "$Name.zip" -DestinationPath .
+$Dest = "$env:LOCALAPPDATA\Programs\attestyx"
+New-Item -ItemType Directory -Force $Dest | Out-Null
+Copy-Item "$Name\attestyx.exe" $Dest
+[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$Dest", "User")
+# open a new terminal, then:
+attestyx --version
+```
+
+To build from source instead, see *Build and test* below.
+
 ## Two parts
 
 | Part | What it does |

@@ -1,0 +1,42 @@
+# Attestyx: server + database. Start with ./quickstart.sh (creates .env with random secrets), or:
+#   cp .env.example .env   # set the values
+#   docker compose up -d --build
+# Dashboard: http://127.0.0.1:8800. The database is not published outside this network.
+name: attestyx
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: attestyx
+      POSTGRES_DB: attestyx
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - attestyx-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U attestyx -d attestyx"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  server:
+    build: ./server
+    image: attestyx-server:local
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      ATTESTYX_DB_HOST: postgres
+      ATTESTYX_DB_PORT: "5432"
+      ATTESTYX_ADMIN_PASSWORD: ${ATTESTYX_ADMIN_PASSWORD:?set ATTESTYX_ADMIN_PASSWORD in .env}
+      ATTESTYX_SESSION_SECRET: ${ATTESTYX_SESSION_SECRET:?set ATTESTYX_SESSION_SECRET in .env}
+      ATTESTYX_ENROLL_TOKEN: ${ATTESTYX_ENROLL_TOKEN:?set ATTESTYX_ENROLL_TOKEN in .env}
+      ATTESTYX_SECURE_COOKIES: ${ATTESTYX_SECURE_COOKIES:-0}
+    ports:
+      - "${ATTESTYX_BIND:-127.0.0.1}:${ATTESTYX_PORT:-8800}:8800"
+
+volumes:
+  attestyx-pg:
