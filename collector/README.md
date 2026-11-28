@@ -19,7 +19,7 @@
 
 "routing" proves the path to the provider. It does **not** prove reply/tool-call extraction or bypass detection for that agent; those are verified only for Claude Code and Codex.
 
-Re-run all of it with `work/agent-testbed/run_tests.sh` (sandboxed HOME; never touches real logins).
+Tests use a sandboxed HOME and never touch real logins.
 
 | Agent | How | Tested | Session reader |
 |---|---|---|---|
@@ -42,7 +42,7 @@ Re-run all of it with `work/agent-testbed/run_tests.sh` (sandboxed HOME; never t
 | Continue | `attestyx setup continue` prints `apiBase: …/anthropic/v1/`; tested with the Continue CLI `cn` | routing | — |
 | Cline | `attestyx setup cline` prints the base URL, which **must end in `/v1`**; tested with the Cline CLI | routing | — |
 | OpenClaw | `attestyx setup openclaw` prints `config set …baseUrl` **and** `…api "anthropic-messages"` (without `api` it speaks OpenAI format) | routing | — |
-| Copilot in VS Code | `attestyx setup vscode --apply` (marked block in VS Code `settings.json`; the edit is tested, Copilot itself is not) | no (GUI) | ✅ **reader**: VS Code chat sessions, `workspaceStorage/<ws>/chatSessions/*.json(l)` and `globalStorage/emptyWindowChatSessions`; `.jsonl` mutation log replayed; prompt, reply, tool calls, model, chat participant, workspace folder. Also `~/.vscode-server` (Remote-SSH). **Verified on real VS Code 1.147**: a test extension (local echo model + chat participant + tool) sent a real chat; the reader extracted the prompt, reply and tool call from the file VS Code wrote (`work/agent-testbed/run_vscode_chat_test.sh`). Copilot itself uses the same VS Code storage; a real Copilot chat is still worth one check |
+| Copilot in VS Code | `attestyx setup vscode --apply` (marked block in VS Code `settings.json`; the edit is tested, Copilot itself is not) | no (GUI) | ✅ **reader**: VS Code chat sessions, `workspaceStorage/<ws>/chatSessions/*.json(l)` and `globalStorage/emptyWindowChatSessions`; `.jsonl` mutation log replayed; prompt, reply, tool calls, model, chat participant, workspace folder. Also `~/.vscode-server` (Remote-SSH). **Verified on real VS Code 1.147**: a test extension (local echo model + chat participant + tool) sent a real chat; the reader extracted the prompt, reply and tool call from the file VS Code wrote. Copilot itself uses the same VS Code storage; a real Copilot chat is still worth one check |
 | Grok Build | `attestyx setup grok-build --apply` | no (needs xAI login) | — |
 | Cursor | `attestyx setup cursor` prints settings to enter (works only with your own API key) | no (GUI) | ✅ **reader**: `User/globalStorage/state.vscdb`, table `cursorDiskKV`: `composerData:<chat>` + `bubbleId:<chat>:<msg>` (type 1 user / 2 AI, text, `toolFormerData`); updated messages are replaced, not duplicated. On real Cursor 3.31 (logged out) the file location, `cursorDiskKV` table and `composerData:` key are confirmed; Cursor won't open chat without a login, so the message rows themselves are unverified. New chats (`isNAL`) also keep agent state in `agentKv:blob:*` rows encrypted with a per-chat key stored locally; not decoded yet |
 | ZCode | `attestyx setup zcode` prints settings to enter | no (GUI) | — |
