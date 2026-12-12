@@ -2,6 +2,14 @@
 
 **Security monitoring for AI coding agents.**
 
+[Website](https://attestyx.liceron.in) ·
+[Documentation](https://attestyx.liceron.in/docs/) ·
+[Getting started](https://attestyx.liceron.in/docs/getting-started.html) ·
+[Quick start](#quick-start) ·
+[Releases](https://github.com/Liceron/attestyx/releases) ·
+[Issues](https://github.com/Liceron/attestyx/issues)
+<!-- TODO(founder): add a community link here (Discord, forum or GitHub Discussions) once one exists. -->
+
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Model: Attestyx Guard 32M](https://img.shields.io/badge/%F0%9F%A4%97%20model-attestyx--guard--32m-yellow)](https://huggingface.co/Liceron/attestyx-guard-32m)
 ![Server: Python 3.12+](https://img.shields.io/badge/server-Python%203.12%2B-3776AB)
